@@ -146,7 +146,7 @@ function Picker() {
     staleTime: 30 * 60_000,
     retry: 1,
   });
-  const sealRef = useRef<HTMLSpanElement>(null);
+  const ticketDate = useRef<HTMLParagraphElement>(null);
   const stageRef = useRef<HTMLElement>(null);
   const prevStatus = useRef<string | undefined>(undefined);
   const clearToast = useCallback(() => setToast(null), []);
@@ -171,13 +171,13 @@ function Picker() {
     [indexOf],
   );
 
-  // the seal lands when the last pick completes the course
+  // confetti over the ticket when the last pick completes the course
   useEffect(() => {
     if (v?.status === "done" && prevStatus.current === "open") {
       const t = window.setTimeout(() => {
         sfx.thud();
         haptic([10, 30, 60]);
-        burst(sealRef.current, [accent(), "#e29aa8", "#f4d3c6", "#ffffff"], 70, 1.25);
+        burst(ticketDate.current, [accent(), "#e29aa8", "#f4d3c6", "#ffffff"], 70, 1.25);
       }, 600);
       prevStatus.current = v.status;
       return () => clearTimeout(t);
@@ -311,6 +311,7 @@ function Picker() {
         date={v.date}
         title={v.title}
         home={home}
+        showDate={v.status !== "done"}
         lede={
           v.status === "done"
             ? undefined
@@ -331,7 +332,7 @@ function Picker() {
           <Ticket
             date={v.date}
             steps={dressed.steps}
-            sealRef={sealRef}
+            dateRef={ticketDate}
             weather={wx.data}
             extras={v.extras}
             morph={morph}

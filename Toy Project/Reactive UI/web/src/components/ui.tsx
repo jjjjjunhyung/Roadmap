@@ -109,8 +109,15 @@ export function SoundToggle() {
 }
 
 /** `home` turns "for you" into a way back to the archive of every date. */
-export function Masthead(props: { date: string; title: string; lede?: string; home?: boolean }) {
-  const { date, title, lede, home } = props;
+export function Masthead(props: {
+  date: string;
+  title: string;
+  lede?: string;
+  home?: boolean;
+  /** the big date; a finished course leaves it to its ticket */
+  showDate?: boolean;
+}) {
+  const { date, title, lede, home, showDate = true } = props;
   const d = formatDate(date);
   return (
     <header className="masthead">
@@ -124,10 +131,12 @@ export function Masthead(props: { date: string; title: string; lede?: string; ho
         )}
         <SoundToggle />
       </div>
-      <p className="date" aria-label={d.full}>
-        {d.md}
-        <small>{d.dow}</small>
-      </p>
+      {showDate && (
+        <p className="date" aria-label={d.full}>
+          {d.md}
+          <small>{d.dow}</small>
+        </p>
+      )}
       <h1>{title}</h1>
       {lede && <p className="lede">{lede}</p>}
     </header>
@@ -223,7 +232,7 @@ export function ResultSheet(props: {
 export function Ticket({
   date,
   steps,
-  sealRef,
+  dateRef,
   weather,
   extras = [],
   morph = null,
@@ -232,7 +241,8 @@ export function Ticket({
 }: {
   date: string;
   steps: StepSummary[];
-  sealRef?: Ref<HTMLSpanElement>;
+  /** where the celebration bursts from when the course completes (the ticket's date) */
+  dateRef?: Ref<HTMLParagraphElement>;
   /** the day's forecast: each stop shows its hour */
   weather?: WeatherReport;
   /** places they dropped by, shown after the stop each followed */
@@ -271,14 +281,11 @@ export function Ticket({
     <article className="ticket" aria-label="완성된 데이트 코스">
       <div className="head">
         <span className="label">Course ticket</span>
-        <p className="date" aria-label={d.full}>
+        <p className="date" aria-label={d.full} ref={dateRef}>
           {d.md}
           <small>{d.dow}</small>
         </p>
         <h2>오늘의 코스가 완성됐어</h2>
-        <span className="seal" ref={sealRef}>
-          {d.md.slice(3)}
-        </span>
       </div>
       <div className="tear" aria-hidden="true" />
       <ol>
