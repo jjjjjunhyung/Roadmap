@@ -19,6 +19,8 @@ export function Wishlist() {
   const [name, setName] = useState("");
   const [memo, setMemo] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  // the form stays folded into one button until it is wanted
+  const [adding, setAdding] = useState(false);
   const naver = /naver\.(me|com)/i.test(link);
   const needsName = !naver;
   const add = useMutation({
@@ -29,6 +31,7 @@ export function Wishlist() {
       setName("");
       setMemo("");
       setNote(null);
+      setAdding(false);
       sfx.chime();
       haptic([10, 30, 16]);
     },
@@ -46,46 +49,74 @@ export function Wishlist() {
 
   return (
     <section className="wishes" aria-label="가고 싶은 곳">
-      <form
-        className="wish-add"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (ready) add.mutate();
-        }}
-      >
-        <input
-          className="input"
-          value={link}
-          onChange={(e) => setLink(e.target.value)}
-          placeholder="네이버 지도 링크를 붙여 넣어 줘"
-          inputMode="url"
-          aria-label="지도 링크"
-        />
-        {needsName && (
-          <input
-            className="input"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={link.trim() ? "장소 이름" : "장소 이름 (링크 없이도 돼)"}
-            maxLength={40}
-            aria-label="장소 이름"
-          />
-        )}
-        <input
-          className="input"
-          value={memo}
-          onChange={(e) => setMemo(e.target.value)}
-          placeholder="한 줄 메모 (선택)"
-          maxLength={80}
-          aria-label="메모"
-        />
-        <button className="btn ink" disabled={!ready || add.isPending}>
-          {add.isPending ? (naver ? "장소 찾는 중…" : "담는 중…") : "담기"}
+      {!adding ? (
+        <button
+          type="button"
+          className="btn ink wish-open"
+          onClick={() => {
+            sfx.tap();
+            setAdding(true);
+          }}
+        >
+          + 가고 싶은 곳 담기
         </button>
-      </form>
-      <p className="hint wish-hint">
-        {note ?? "네이버 지도에서 공유 → 복사한 글을 그대로 붙여도 돼."}
-      </p>
+      ) : (
+        <>
+          <form
+            className="wish-add"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (ready) add.mutate();
+            }}
+          >
+            <input
+              className="input"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              placeholder="네이버 지도 링크를 붙여 넣어 줘"
+              inputMode="url"
+              aria-label="지도 링크"
+            />
+            {needsName && (
+              <input
+                className="input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={link.trim() ? "장소 이름" : "장소 이름 (링크 없이도 돼)"}
+                maxLength={40}
+                aria-label="장소 이름"
+              />
+            )}
+            <input
+              className="input"
+              value={memo}
+              onChange={(e) => setMemo(e.target.value)}
+              placeholder="한 줄 메모 (선택)"
+              maxLength={80}
+              aria-label="메모"
+            />
+            <div className="wish-actions">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setAdding(false);
+                  setNote(null);
+                }}
+              >
+                닫기
+              </button>
+              <button className="btn ink" disabled={!ready || add.isPending}>
+                {add.isPending ? (naver ? "장소 찾는 중…" : "담는 중…") : "담기"}
+              </button>
+            </div>
+          </form>
+          <p className="hint wish-hint">
+            {note ?? "네이버 지도에서 공유 → 복사한 글을 그대로 붙여도 돼."}
+          </p>
+        </>
+      )}
+      {!adding && note && <p className="hint wish-hint">{note}</p>}
 
       {q.isPending ? null : wishes.length === 0 ? (
         <p className="wish-empty">아직 담아 둔 곳이 없어. 가 보고 싶은 곳을 담아 둬.</p>

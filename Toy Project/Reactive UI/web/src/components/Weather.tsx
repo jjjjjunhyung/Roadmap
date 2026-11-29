@@ -101,7 +101,7 @@ export function WeatherStrip(props: {
   if (!report || report.status === "none") return null;
   if (report.status === "far" || !report.day) {
     return report.status === "far" ? (
-      <p className="wx wx-far">날씨는 데이트 15일 전부터 보여</p>
+      <p className="wx-far">날씨는 데이트 15일 전부터 보여</p>
     ) : null;
   }
   const d = report.day;

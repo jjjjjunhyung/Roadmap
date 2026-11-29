@@ -320,7 +320,11 @@ function Picker() {
         }
       />
       <WeatherStrip report={wx.data} />
-      <Itinerary steps={dressed.steps} morph={morph} playing={cur?.id ?? null} />
+      {/* while a game is on, the strip keeps the day in view; the day list and the ticket
+          already say the same, so it steps aside for them */}
+      {v.status !== "done" && cur && game && (
+        <Itinerary steps={dressed.steps} morph={morph} playing={cur.id} />
+      )}
 
       {v.status === "done" ? (
         <>
@@ -330,6 +334,7 @@ function Picker() {
             sealRef={sealRef}
             weather={wx.data}
             extras={v.extras}
+            morph={morph}
             onChange={fixing ? setChanging : undefined}
             onExtra={fixing ? (e) => setDropIn(e ?? "new") : undefined}
           />
@@ -399,7 +404,7 @@ function Picker() {
         </section>
       ) : (
         <section className="stage" aria-live="polite" ref={stageRef}>
-          <Day steps={dressed.steps} open={dressed.open} onPlay={play} />
+          <Day steps={dressed.steps} open={dressed.open} onPlay={play} morph={morph} />
         </section>
       )}
 
@@ -448,8 +453,14 @@ function Picker() {
  * The whole day at a glance: places already decided (by the planner, or by her earlier) and the
  * steps still to choose, each opening its game in whatever order she likes.
  */
-function Day(props: { steps: StepSummary[]; open: OpenStep[]; onPlay: (s: OpenStep) => void }) {
-  const { steps, open, onPlay } = props;
+function Day(props: {
+  steps: StepSummary[];
+  open: OpenStep[];
+  onPlay: (s: OpenStep) => void;
+  /** the step just picked: its name is where the result card lands */
+  morph: string | null;
+}) {
+  const { steps, open, onPlay, morph } = props;
   const left = open.length;
   return (
     <div className="day">
@@ -473,7 +484,9 @@ function Day(props: { steps: StepSummary[]; open: OpenStep[]; onPlay: (s: OpenSt
                   {s.label}
                   <i className="tag">{s.state === "fixed" ? "정해 둠" : "네가 골랐어"}</i>
                 </span>
-                <b>{p?.name}</b>
+                <b style={s.id === morph ? { viewTransitionName: "picked" } : undefined}>
+                  {p?.name}
+                </b>
                 {p?.memo && <span className="memo">{p.memo}</span>}
               </div>
               {p && (

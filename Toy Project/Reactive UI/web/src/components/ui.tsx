@@ -226,6 +226,7 @@ export function Ticket({
   sealRef,
   weather,
   extras = [],
+  morph = null,
   onChange,
   onExtra,
 }: {
@@ -236,6 +237,8 @@ export function Ticket({
   weather?: WeatherReport;
   /** places they dropped by, shown after the stop each followed */
   extras?: Extra[];
+  /** the step just picked: its name is where the result card lands */
+  morph?: string | null;
   /** while fixing the day: each stop offers to record what really happened */
   onChange?: (s: StepSummary) => void;
   /** while fixing the day: edit a place they dropped by, or (null) add one */
@@ -294,7 +297,9 @@ export function Ticket({
                 </span>
                 <span className="what">
                   <span className="label">{s.label}</span>
-                  <b>{place?.name}</b>
+                  <b style={s.id === morph ? { viewTransitionName: "picked" } : undefined}>
+                    {place?.name}
+                  </b>
                   {place?.memo && <span className="memo">{place.memo}</span>}
                   {place?.map_url && <MapChip href={place.map_url} />}
                   {onChange && s.picked && (

@@ -978,3 +978,13 @@
   font-size: 13px;
   cursor: pointer;
 }
+
+/* the wishlist's form, folded into one button until it is wanted */
+.wish-open {
+  width: 100%;
+}
+.wish-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}

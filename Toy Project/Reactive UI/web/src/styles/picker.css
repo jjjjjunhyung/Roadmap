@@ -924,9 +924,10 @@
   color: var(--accent);
   font-weight: 500;
 }
+/* a date still far off: one quiet line instead of a card */
 .wx-far {
-  margin: 0;
-  font-size: 13px;
+  margin: -14px 0 0;
+  font-size: 12px;
   color: var(--muted);
 }
 /* one hour per ticket stop, under its time */

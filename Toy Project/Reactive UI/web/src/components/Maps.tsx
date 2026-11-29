@@ -22,6 +22,7 @@ interface NaverMap {
 }
 interface NaverMarker {
   setZIndex(z: number): void;
+  setIcon(icon: { content: HTMLElement; anchor: object }): void;
 }
 interface NaverMaps {
   Map: new (el: HTMLElement, options: Record<string, unknown>) => NaverMap;
@@ -165,10 +166,48 @@ function MapView(props: {
           });
         }
 
+        // how far each pin is pushed off its place, so pins of places close together never sit
+        // on one another ("dx,dy" in pixels, redone at every zoom)
+        const shifts = stops.map(() => "0,0");
         const layout = () => {
           const focused = new Set(focusRef.current.filter((id) => stops.some((s) => s.id === id)));
           const proj = m.getProjection();
-          const at = pts.map((p) => proj.fromCoordToOffset(p));
+          const real = pts.map((p) => proj.fromCoordToOffset(p));
+          const at = real.map((p) => ({ x: p.x, y: p.y }));
+          const gap = 2 * R + 3;
+          for (let pass = 0; pass < 10; pass++) {
+            let moved = false;
+            for (let a = 0; a < at.length; a++) {
+              for (let b = a + 1; b < at.length; b++) {
+                let dx = at[b].x - at[a].x;
+                let dy = at[b].y - at[a].y;
+                let d = Math.hypot(dx, dy);
+                if (d >= gap) continue;
+                if (d < 0.5) {
+                  // the very same spot: fan them out around it
+                  const angle = (b / at.length) * Math.PI * 2;
+                  dx = Math.cos(angle);
+                  dy = Math.sin(angle);
+                  d = 1;
+                }
+                const push = (gap - d) / 2;
+                at[a].x -= (dx / d) * push;
+                at[a].y -= (dy / d) * push;
+                at[b].x += (dx / d) * push;
+                at[b].y += (dy / d) * push;
+                moved = true;
+              }
+            }
+            if (!moved) break;
+          }
+          at.forEach((p, i) => {
+            const ox = Math.round(p.x - real[i].x);
+            const oy = Math.round(p.y - real[i].y);
+            const key = `${ox},${oy}`;
+            if (shifts[i] === key) return;
+            shifts[i] = key;
+            markers[i].setIcon({ content: pins[i], anchor: new maps.Point(R - ox, R - oy) });
+          });
           // every badge is an obstacle; names are placed focus first, then in order
           const badges: Box[] = at.map((p) => ({
             x1: p.x - R,

@@ -318,10 +318,37 @@ function StepEditor(props: {
   // one candidate: the planner's decision, shown from the start with no game
   const fixed = step.candidates.length === 1;
   const form = formOf(step.kind);
+  // a step reads as one line until it is opened; an empty one starts open, ready for candidates
+  const [open, setOpen] = useState(step.candidates.length === 0);
+  const [adding, setAdding] = useState(step.candidates.length === 0);
+  const summary = [
+    KIND_LABEL[step.kind],
+    fixed ? "정해 둔 곳" : game?.name,
+    `후보 ${step.candidates.length}`,
+    picked && `${step.picked_by === "planner" ? "정해 둠" : "골랐어"} ${picked.name}`,
+    step.actual && "당일 변경",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <article className="pstep">
+    <article className={`pstep${open ? "" : " folded"}`}>
       <div className="pstep-head">
-        <span className="no">{two(n)}</span>
+        <button
+          type="button"
+          className="pstep-sum"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <span className="no">{two(n)}</span>
+          <span className="sum">
+            <b>
+              {step.label}
+              {step.time && <small> · {step.time}</small>}
+            </b>
+            <span>{summary}</span>
+          </span>
+          <span className="chev" aria-hidden="true" />
+        </button>
         <div className="tools">
           <button
             className="icon-btn"
@@ -350,158 +377,181 @@ function StepEditor(props: {
           </button>
         </div>
       </div>
-      <div className="row3">
-        <label className="field">
-          <span>이름</span>
-          <input
-            className="input"
-            defaultValue={step.label}
-            maxLength={12}
-            onBlur={onBlurSave(step.label, (label) => save({ label }))}
-          />
-        </label>
-        <label className="field">
-          <span>시간</span>
-          <input
-            className="input"
-            type="time"
-            defaultValue={step.time}
-            onBlur={onBlurSave(step.time, (time) => save({ time }))}
-          />
-        </label>
-        <label className="field">
-          <span>아이콘</span>
-          <select
-            className="select"
-            value={step.kind}
-            onChange={(e) => void save({ kind: e.target.value as Kind })}
-          >
-            {KIND_GROUPS.map((g) => (
-              <optgroup key={g.name} label={g.name}>
-                {g.kinds.map((k) => (
-                  <option key={k} value={k}>
-                    {KIND_LABEL[k]}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-      </div>
-      {form === "work" && (
-        <div className="row2">
-          <label className="field">
-            <span>극장·공연장</span>
-            <input
-              key={step.venue_name}
-              className="input"
-              defaultValue={step.venue_name}
-              maxLength={30}
-              placeholder="예: CGV 용산"
-              onBlur={onBlurSave(step.venue_name, (venue_name) => save({ venue_name }))}
-            />
-          </label>
-          <label className="field">
-            <span>지도 링크</span>
-            <input
-              className="input"
-              defaultValue={step.venue_url}
-              inputMode="url"
-              placeholder="네이버지도 링크 (선택)"
-              onBlur={onBlurSave(step.venue_url, (venue_url) => save({ venue_url }))}
-            />
-          </label>
-        </div>
-      )}
-      <label className="field">
-        <span>고르는 사람에게 보일 질문</span>
-        <input
-          className="input"
-          defaultValue={step.title}
-          maxLength={30}
-          onBlur={onBlurSave(step.title, (title) => save({ title }))}
-        />
-      </label>
-      {fixed ? (
-        <p className="game-desc fixed-desc">
-          <b>정해 둔 곳</b> · 후보가 하나라 게임 없이 처음부터 보여. 후보를 더 넣으면 게임으로 골라.
-        </p>
-      ) : (
-        <div className="row2">
-          <label className="field">
-            <span>고르는 게임</span>
-            <select
-              className="select"
-              value={step.game}
-              onChange={(e) => void save({ game: e.target.value as GameId })}
-            >
-              {[
-                { name: "직접 고르기", luck: false },
-                { name: "운에 맡기기 (다시 하기 가능)", luck: true },
-              ].map((group) => (
-                <optgroup key={group.name} label={group.name}>
-                  {Object.entries(GAMES)
-                    .filter(([, g]) => g.luck === group.luck)
-                    .map(([id, g]) => (
-                      <option key={id} value={id}>
-                        {g.name}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          {game?.luck ? (
+      {open && (
+        <>
+          <div className="row3">
             <label className="field">
-              <span>다시 하기</span>
+              <span>이름</span>
+              <input
+                className="input"
+                defaultValue={step.label}
+                maxLength={12}
+                onBlur={onBlurSave(step.label, (label) => save({ label }))}
+              />
+            </label>
+            <label className="field">
+              <span>시간</span>
+              <input
+                className="input"
+                type="time"
+                defaultValue={step.time}
+                onBlur={onBlurSave(step.time, (time) => save({ time }))}
+              />
+            </label>
+            <label className="field">
+              <span>아이콘</span>
               <select
                 className="select"
-                value={step.rerolls}
-                onChange={(e) => void save({ rerolls: Number(e.target.value) })}
+                value={step.kind}
+                onChange={(e) => void save({ kind: e.target.value as Kind })}
               >
-                {[0, 1, 2, 3].map((r) => (
-                  <option key={r} value={r}>
-                    {r}번
-                  </option>
+                {KIND_GROUPS.map((g) => (
+                  <optgroup key={g.name} label={g.name}>
+                    {g.kinds.map((k) => (
+                      <option key={k} value={k}>
+                        {KIND_LABEL[k]}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </label>
+          </div>
+          {form === "work" && (
+            <div className="row2">
+              <label className="field">
+                <span>극장·공연장</span>
+                <input
+                  key={step.venue_name}
+                  className="input"
+                  defaultValue={step.venue_name}
+                  maxLength={30}
+                  placeholder="예: CGV 용산"
+                  onBlur={onBlurSave(step.venue_name, (venue_name) => save({ venue_name }))}
+                />
+              </label>
+              <label className="field">
+                <span>지도 링크</span>
+                <input
+                  className="input"
+                  defaultValue={step.venue_url}
+                  inputMode="url"
+                  placeholder="네이버지도 링크 (선택)"
+                  onBlur={onBlurSave(step.venue_url, (venue_url) => save({ venue_url }))}
+                />
+              </label>
+            </div>
+          )}
+          <label className="field">
+            <span>고르는 사람에게 보일 질문</span>
+            <input
+              className="input"
+              defaultValue={step.title}
+              maxLength={30}
+              onBlur={onBlurSave(step.title, (title) => save({ title }))}
+            />
+          </label>
+          {fixed ? (
+            <p className="game-desc fixed-desc">
+              <b>정해 둔 곳</b> · 후보가 하나라 게임 없이 처음부터 보여. 후보를 더 넣으면 게임으로
+              골라.
+            </p>
           ) : (
-            <span />
+            <div className="row2">
+              <label className="field">
+                <span>고르는 게임</span>
+                <select
+                  className="select"
+                  value={step.game}
+                  onChange={(e) => void save({ game: e.target.value as GameId })}
+                >
+                  {[
+                    { name: "직접 고르기", luck: false },
+                    { name: "운에 맡기기 (다시 하기 가능)", luck: true },
+                  ].map((group) => (
+                    <optgroup key={group.name} label={group.name}>
+                      {Object.entries(GAMES)
+                        .filter(([, g]) => g.luck === group.luck)
+                        .map(([id, g]) => (
+                          <option key={id} value={id}>
+                            {g.name}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              {game?.luck ? (
+                <label className="field">
+                  <span>다시 하기</span>
+                  <select
+                    className="select"
+                    value={step.rerolls}
+                    onChange={(e) => void save({ rerolls: Number(e.target.value) })}
+                  >
+                    {[0, 1, 2, 3].map((r) => (
+                      <option key={r} value={r}>
+                        {r}번
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <span />
+              )}
+            </div>
           )}
-        </div>
-      )}
-      {!fixed && game && <p className="game-desc">{game.desc}</p>}
-      {picked && (
-        <p className="picked">
-          {step.picked_by === "planner" ? "정해 둠" : "골랐어"} · {picked.name}
-        </p>
-      )}
-      {picked && step.actual && (
-        <p className="picked">
-          당일 변경 · {step.actual.skipped ? "안 갔어" : step.actual.name}
-          {step.actual.memo && ` (${step.actual.memo})`}
-        </p>
-      )}
-      <ul className="cands">
-        {step.candidates.map((c, i) => (
-          <CandidateRow
-            key={c.id}
-            cand={c}
-            form={form}
-            index={i}
-            chosen={c.id === step.picked_id}
-            api={api}
-            run={run}
-          />
-        ))}
-      </ul>
-      {step.candidates.length < 8 && (
-        <>
-          <AddCandidate stepId={step.id} form={form} api={api} run={run} />
-          {form === "place" && (
-            <WishPicker step={step} api={api} run={run} wishes={wishes} onUsed={onWishUsed} />
+          {!fixed && game && <p className="game-desc">{game.desc}</p>}
+          {picked && (
+            <p className="picked">
+              {step.picked_by === "planner" ? "정해 둠" : "골랐어"} · {picked.name}
+            </p>
           )}
+          {picked && step.actual && (
+            <p className="picked">
+              당일 변경 · {step.actual.skipped ? "안 갔어" : step.actual.name}
+              {step.actual.memo && ` (${step.actual.memo})`}
+            </p>
+          )}
+          <ul className="cands">
+            {step.candidates.map((c, i) => (
+              <CandidateRow
+                key={c.id}
+                cand={c}
+                form={form}
+                index={i}
+                chosen={c.id === step.picked_id}
+                api={api}
+                run={run}
+              />
+            ))}
+          </ul>
+          {step.candidates.length < 8 &&
+            (adding ? (
+              <>
+                <AddCandidate stepId={step.id} form={form} api={api} run={run} />
+                {form === "place" && (
+                  <WishPicker step={step} api={api} run={run} wishes={wishes} onUsed={onWishUsed} />
+                )}
+                {step.candidates.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn small ghost"
+                    onClick={() => setAdding(false)}
+                  >
+                    후보 추가 닫기
+                  </button>
+                )}
+              </>
+            ) : (
+              <button
+                type="button"
+                className="btn small ghost add-toggle"
+                onClick={() => setAdding(true)}
+              >
+                + 후보 추가
+              </button>
+            ))}
         </>
       )}
     </article>
