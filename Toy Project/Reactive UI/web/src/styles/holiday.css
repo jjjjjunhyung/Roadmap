@@ -73,17 +73,54 @@
   z-index: 3;
   pointer-events: none;
 }
-.lights svg {
+.lights .pine {
   position: absolute;
   left: 0;
   top: 0;
-  overflow: visible;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.35));
 }
-.lights path {
-  fill: none;
-  stroke: #4f4a66;
-  stroke-width: 1.6;
-  stroke-linecap: round;
+/* baubles hanging under the garland, swaying a little */
+.bauble {
+  position: absolute;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  margin-left: -6.5px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #ffffff 0 10%,
+    var(--o) 45%,
+    color-mix(in srgb, var(--o) 60%, #000000)
+  );
+  box-shadow: 0 3px 6px rgb(0 0 0 / 0.45);
+  transform-origin: 50% -10px;
+  animation: sway 3.6s ease-in-out var(--d) infinite;
+}
+.bauble::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  width: 1px;
+  height: 12px;
+  background: rgb(255 255 255 / 0.35);
+}
+.bauble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 5px;
+  height: 3px;
+  margin-left: -2.5px;
+  border-radius: 1px;
+  background: #c9a96a;
+}
+@keyframes sway {
+  50% {
+    transform: rotate(6deg);
+  }
 }
 .bulb {
   position: absolute;
@@ -165,7 +202,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bulb .glass {
+  .bulb .glass,
+  .bauble {
     animation: none;
   }
 }

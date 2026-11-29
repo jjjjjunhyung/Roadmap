@@ -170,6 +170,9 @@ export function HolidaySky() {
 }
 
 const BULBS = ["#ffcf6e", "#ff5c70", "#5ed39b", "#79b8ff", "#ffe9bd"];
+const PINE = ["#173b2c", "#1f4d3a", "#2a6448", "#3b7a55", "#24563f"];
+const BAUBLES = ["#c8324a", "#e8c36a", "#c9ced8", "#2f7a52", "#c8324a", "#e8c36a"];
+const HEIGHT = 80;
 
 interface Bulb {
   x: number;
@@ -179,42 +182,82 @@ interface Bulb {
   tilt: string;
 }
 
-/** Two swags of wire across the top of the page, six bulbs each. */
-function hang(width: number): { wire: string; bulbs: Bulb[] } {
+interface Bauble {
+  x: number;
+  y: number;
+  color: string;
+  delay: string;
+}
+
+/** One swag of the garland: a quadratic curve from a to b through the control point c. */
+interface Swag {
+  ax: number;
+  ay: number;
+  cx: number;
+  cy: number;
+  bx: number;
+  by: number;
+}
+
+const along = (s: Swag, t: number): [number, number] => {
+  const u = 1 - t;
+  return [
+    u * u * s.ax + 2 * u * t * s.cx + t * t * s.bx,
+    u * u * s.ay + 2 * u * t * s.cy + t * t * s.by,
+  ];
+};
+
+/** Two swags of pine garland across the top of the page: six bulbs and three baubles each. */
+function hang(width: number): { swags: Swag[]; bulbs: Bulb[]; baubles: Bauble[] } {
   const y0 = 4;
   const sag = 30;
-  const pts: [number, number][] = [
+  const ends: [number, number][] = [
     [-14, y0],
     [width / 2, y0],
     [width + 14, y0],
   ];
-  let wire = `M ${pts[0][0]} ${y0}`;
+  const swags: Swag[] = [0, 1].map((k) => ({
+    ax: ends[k][0],
+    ay: ends[k][1],
+    cx: (ends[k][0] + ends[k + 1][0]) / 2,
+    cy: y0 + 2 * sag,
+    bx: ends[k + 1][0],
+    by: ends[k + 1][1],
+  }));
   const bulbs: Bulb[] = [];
-  for (let s = 0; s < 2; s++) {
-    const [ax, ay] = pts[s];
-    const [bx, by] = pts[s + 1];
-    const cx = (ax + bx) / 2;
-    const cy = y0 + 2 * sag;
-    wire += ` Q ${cx} ${cy} ${bx} ${by}`;
+  const baubles: Bauble[] = [];
+  for (const s of swags) {
     for (let k = 1; k <= 6; k++) {
-      const t = k / 7;
-      const u = 1 - t;
+      const [x, y] = along(s, k / 7);
       bulbs.push({
-        x: u * u * ax + 2 * u * t * cx + t * t * bx,
-        y: u * u * ay + 2 * u * t * cy + t * t * by - 1,
+        x,
+        y: y + 1,
         color: BULBS[bulbs.length % BULBS.length],
         delay: `${(-Math.random() * 2.8).toFixed(2)}s`,
-        tilt: `${(Math.random() * 20 - 10).toFixed(1)}deg`,
+        tilt: `${(Math.random() * 24 - 12).toFixed(1)}deg`,
+      });
+    }
+    for (const t of [0.24, 0.5, 0.76]) {
+      const [x, y] = along(s, t);
+      baubles.push({
+        x,
+        y: y + 16 + Math.random() * 8,
+        color: BAUBLES[baubles.length % BAUBLES.length],
+        delay: `${(-Math.random() * 3.6).toFixed(2)}s`,
       });
     }
   }
-  return { wire, bulbs };
+  return { swags, bulbs, baubles };
 }
 
-/** String lights along the top of the page; a tap turns a bulb off or on. */
+/**
+ * A pine garland along the top of the page, with string lights tucked in and baubles swaying
+ * under it; a tap turns a bulb off or on.
+ */
 export function StringLights() {
   const box = useRef<HTMLDivElement>(null);
-  const [shape, setShape] = useState<{ width: number; wire: string; bulbs: Bulb[] } | null>(null);
+  const pine = useRef<HTMLCanvasElement>(null);
+  const [shape, setShape] = useState<({ width: number } & ReturnType<typeof hang>) | null>(null);
   const [off, setOff] = useState<Set<number>>(() => new Set());
 
   useEffect(() => {
@@ -228,6 +271,41 @@ export function StringLights() {
     return () => ro.disconnect();
   }, []);
 
+  // the needles: short strokes in five greens all along the swags, drawn once per width
+  useEffect(() => {
+    const cv = pine.current;
+    const ctx = cv?.getContext("2d");
+    if (!cv || !ctx || !shape) return;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(shape.width * dpr);
+    cv.height = Math.round(HEIGHT * dpr);
+    cv.style.width = `${shape.width}px`;
+    cv.style.height = `${HEIGHT}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, shape.width, HEIGHT);
+    ctx.lineCap = "round";
+    ctx.lineWidth = 1.7;
+    // seeded, so the same branches come back after a resize
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const s of shape.swags) {
+      for (let t = 0; t <= 1; t += 0.008) {
+        const [x, y] = along(s, t);
+        for (let k = 0; k < 6; k++) {
+          const a = rnd() * Math.PI * 2;
+          const len = 6 + rnd() * 8;
+          const x1 = x + (rnd() - 0.5) * 6;
+          const y1 = y + (rnd() - 0.5) * 5;
+          ctx.strokeStyle = PINE[Math.floor(rnd() * PINE.length)];
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x1 + Math.cos(a) * len, y1 + Math.sin(a) * len * 0.7);
+          ctx.stroke();
+        }
+      }
+    }
+  }, [shape]);
+
   const flip = (i: number) => {
     sfx.tick();
     haptic(6);
@@ -240,34 +318,36 @@ export function StringLights() {
 
   return (
     <div className="lights" ref={box}>
-      {shape && (
-        <>
-          <svg width={shape.width} height={80} aria-hidden="true">
-            <path d={shape.wire} />
-          </svg>
-          {shape.bulbs.map((b, i) => (
-            <button
-              key={i}
-              type="button"
-              className={`bulb${off.has(i) ? " off" : ""}`}
-              aria-label={off.has(i) ? "전구 켜기" : "전구 끄기"}
-              style={
-                {
-                  left: b.x,
-                  top: b.y,
-                  transform: `rotate(${b.tilt})`,
-                  "--c": b.color,
-                  "--d": b.delay,
-                } as CSSProperties
-              }
-              onClick={() => flip(i)}
-            >
-              <i className="cap" />
-              <i className="glass" />
-            </button>
-          ))}
-        </>
-      )}
+      <canvas className="pine" ref={pine} aria-hidden="true" />
+      {shape?.baubles.map((b, i) => (
+        <span
+          key={`o${i}`}
+          className="bauble"
+          aria-hidden="true"
+          style={{ left: b.x, top: b.y, "--o": b.color, "--d": b.delay } as CSSProperties}
+        />
+      ))}
+      {shape?.bulbs.map((b, i) => (
+        <button
+          key={i}
+          type="button"
+          className={`bulb${off.has(i) ? " off" : ""}`}
+          aria-label={off.has(i) ? "전구 켜기" : "전구 끄기"}
+          style={
+            {
+              left: b.x,
+              top: b.y,
+              transform: `rotate(${b.tilt})`,
+              "--c": b.color,
+              "--d": b.delay,
+            } as CSSProperties
+          }
+          onClick={() => flip(i)}
+        >
+          <i className="cap" />
+          <i className="glass" />
+        </button>
+      ))}
     </div>
   );
 }
