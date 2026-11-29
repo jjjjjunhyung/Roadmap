@@ -447,11 +447,14 @@ function MemoryCard({ m }: { m: Memory }) {
         <span className="body">
           <b className="ttl">{m.title}</b>
           <span className="route">
-            {m.stops.map((s, i) => (
-              <span key={i} className={s.name ? (s.changed ?? "") : "todo"}>
-                {s.name ?? s.label}
-              </span>
-            ))}
+            {/* the day as it went: skipped stops are left out */}
+            {m.stops
+              .filter((s) => s.changed !== "skipped")
+              .map((s, i) => (
+                <span key={i} className={s.name ? "" : "todo"}>
+                  {s.name ?? s.label}
+                </span>
+              ))}
           </span>
           <span className="foot">
             {photos.length > 0 && (

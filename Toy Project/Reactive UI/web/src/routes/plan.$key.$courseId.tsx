@@ -479,7 +479,7 @@ function StepEditor(props: {
       )}
       {picked && step.actual && (
         <p className="picked">
-          당일 변경 · {step.actual.skipped ? "안 갔어" : `대신 ${step.actual.name}`}
+          당일 변경 · {step.actual.skipped ? "안 갔어" : step.actual.name}
           {step.actual.memo && ` (${step.actual.memo})`}
         </p>
       )}

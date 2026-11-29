@@ -979,42 +979,9 @@
   color: var(--ink-2);
 }
 
-/* the day went its own way: the plan stays, crossed out, with where they went instead */
-.ticket .what .label .ad-lib {
-  font-style: normal;
-  margin-left: 8px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 10px;
-  letter-spacing: 0.02em;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-.ticket .what .was {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--muted);
-  text-decoration: line-through;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
-}
-.ticket .what .was::before {
-  content: "✕";
-  display: inline-block;
-  margin-right: 6px;
-  font-weight: 800;
-  color: var(--accent);
-}
-.ticket .what .instead {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.ticket .what .instead i {
-  font-style: normal;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--accent);
+/* fixing the day: a stop they skipped stays faintly, to be put back */
+.ticket li.skipped {
+  opacity: 0.45;
 }
 .ticket .what .fix {
   justify-self: start;
@@ -1031,11 +998,6 @@
 .fix-day {
   justify-self: center;
   margin-top: -18px;
-}
-.day-change h3 s {
-  color: var(--muted);
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
 }
 .dc-pick {
   display: grid;

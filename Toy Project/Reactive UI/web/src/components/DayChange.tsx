@@ -60,10 +60,8 @@ export function DayChange(props: {
           );
         }}
       >
-        <span className="label">{step.label} · 당일에 바뀐 곳</span>
-        <h3 id="dc-title">
-          <s>{step.picked?.name}</s>
-        </h3>
+        <span className="label">{step.label} · 원래 계획</span>
+        <h3 id="dc-title">{step.picked?.name}</h3>
         <div className="dc-pick" role="group" aria-label="어떻게 바뀌었는지">
           <button type="button" aria-pressed={!skipped} onClick={() => setSkipped(false)}>
             다른 곳에 갔어

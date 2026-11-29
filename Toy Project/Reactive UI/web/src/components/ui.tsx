@@ -248,10 +248,7 @@ export function Ticket({
         <HourWeather report={weather} time={e.time} />
       </span>
       <span className="what">
-        <span className="label">
-          {KIND_LABEL[e.kind] ?? "활동"}
-          <i className="ad-lib">즉흥 추가</i>
-        </span>
+        <span className="label">{KIND_LABEL[e.kind] ?? "활동"}</span>
         <b>{e.name}</b>
         {e.memo && <span className="memo">{e.memo}</span>}
         {e.map_url && <MapChip href={e.map_url} />}
@@ -285,40 +282,24 @@ export function Ticket({
         {steps
           .map((s) => {
             const a = s.actual;
+            // the day as it went: a stop they skipped is gone (while fixing, it stays faintly
+            // so it can be put back); one they changed reads like any other stop
+            if (a?.skipped && !onChange) return null;
+            const place = a && !a.skipped ? a : s.picked;
             return (
-              <li key={s.id} className={a ? "changed" : undefined}>
+              <li key={s.id} className={a?.skipped ? "skipped" : undefined}>
                 <span className="tm">
                   {s.time || "—"}
                   <HourWeather report={weather} time={s.time} />
                 </span>
                 <span className="what">
-                  <span className="label">
-                    {s.label}
-                    {a && <i className="ad-lib">{a.skipped ? "안 갔어" : "즉흥 변경"}</i>}
-                  </span>
-                  {a ? (
-                    <>
-                      {/* the plan stays, crossed out */}
-                      <s className="was">{s.picked?.name}</s>
-                      {!a.skipped && (
-                        <b className="instead">
-                          <i>대신</i>
-                          {a.name}
-                        </b>
-                      )}
-                      {a.memo && <span className="memo">{a.memo}</span>}
-                      {!a.skipped && a.map_url && <MapChip href={a.map_url} />}
-                    </>
-                  ) : (
-                    <>
-                      <b>{s.picked?.name}</b>
-                      {s.picked?.memo && <span className="memo">{s.picked.memo}</span>}
-                      {s.picked?.map_url && <MapChip href={s.picked.map_url} />}
-                    </>
-                  )}
+                  <span className="label">{s.label}</span>
+                  <b>{place?.name}</b>
+                  {place?.memo && <span className="memo">{place.memo}</span>}
+                  {place?.map_url && <MapChip href={place.map_url} />}
                   {onChange && s.picked && (
                     <button type="button" className="fix" onClick={() => onChange(s)}>
-                      {a ? "다시 고치기" : "여기 바뀌었어?"}
+                      {a?.skipped ? "안 간 곳 · 되돌리기" : a ? "다시 고치기" : "여기 바뀌었어?"}
                     </button>
                   )}
                 </span>
