@@ -5,7 +5,7 @@ import type { Extra, Kind, Place, StepSummary, WeatherReport } from "../lib/api"
 import { scramble, sfx, sound } from "../lib/feel";
 import { KIND_LABEL, auraVars, formatDate, two } from "../lib/look";
 import { Glyph } from "./Glyph";
-import { HourWeather } from "./Weather";
+import { HourWeather, PassWeather, PassWeatherNote } from "./Weather";
 import { useReactive } from "../lib/useReactive";
 
 /**
@@ -116,8 +116,10 @@ export function Masthead(props: {
   home?: boolean;
   /** the big date; a finished course leaves it to its ticket */
   showDate?: boolean;
+  /** the title; a finished course carries it on its pass */
+  showTitle?: boolean;
 }) {
-  const { date, title, lede, home, showDate = true } = props;
+  const { date, title, lede, home, showDate = true, showTitle = true } = props;
   const d = formatDate(date);
   return (
     <header className="masthead">
@@ -137,7 +139,7 @@ export function Masthead(props: {
           <small>{d.dow}</small>
         </p>
       )}
-      <h1>{title}</h1>
+      {showTitle && <h1>{title}</h1>}
       {lede && <p className="lede">{lede}</p>}
     </header>
   );
@@ -281,6 +283,7 @@ interface Row {
  */
 export function Ticket({
   date,
+  title,
   steps,
   dateRef,
   weather,
@@ -290,6 +293,8 @@ export function Ticket({
   onExtra,
 }: {
   date: string;
+  /** the course's name, on the pass like a flight's */
+  title?: string;
   steps: StepSummary[];
   /** where the celebration bursts from when the course completes (the ticket's date) */
   dateRef?: Ref<HTMLParagraphElement>;
@@ -354,10 +359,14 @@ export function Ticket({
           <span className="label">Course pass</span>
           <span className="label">No. {no}</span>
         </div>
-        <p className="date" aria-label={d.full} ref={dateRef}>
-          {d.md}
-          <small>{d.dow}</small>
-        </p>
+        {title && <h1 className="pass-title">{title}</h1>}
+        <div className="pass-when">
+          <p className="date" aria-label={d.full} ref={dateRef}>
+            {d.md}
+            <small>{d.dow}</small>
+          </p>
+          <PassWeather report={weather} />
+        </div>
         <dl className="pass-fields">
           <div>
             <dt className="label">Stops</dt>
@@ -372,6 +381,7 @@ export function Ticket({
             <dd>{routeLength(went.map((r) => r.place))}</dd>
           </div>
         </dl>
+        <PassWeatherNote report={weather} />
       </div>
       <div className="tear" aria-hidden="true" />
       <ol className="pass-route">

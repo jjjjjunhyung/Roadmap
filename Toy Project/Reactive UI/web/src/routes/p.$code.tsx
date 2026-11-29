@@ -312,6 +312,7 @@ function Picker() {
         title={v.title}
         home={home}
         showDate={v.status !== "done"}
+        showTitle={v.status !== "done"}
         lede={
           v.status === "done"
             ? undefined
@@ -320,7 +321,8 @@ function Picker() {
               : "준비해 둔 선택지 중에서 끌리는 것부터 골라 줘. 다 고르면 오늘의 코스가 완성돼."
         }
       />
-      <WeatherStrip report={wx.data} />
+      {/* a finished course carries its weather on the pass */}
+      {v.status !== "done" && <WeatherStrip report={wx.data} />}
       {/* while a game is on, the strip keeps the day in view; the day list and the ticket
           already say the same, so it steps aside for them */}
       {v.status !== "done" && cur && game && (
@@ -331,6 +333,7 @@ function Picker() {
         <>
           <Ticket
             date={v.date}
+            title={v.title}
             steps={dressed.steps}
             dateRef={ticketDate}
             weather={wx.data}

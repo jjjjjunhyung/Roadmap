@@ -131,6 +131,47 @@ export function WeatherStrip(props: {
   );
 }
 
+/**
+ * The day's weather in a corner of the course pass: icon, high / low and the sky (or when it
+ * will show), plus the word of advice for a coming day under the fields.
+ */
+export function PassWeather({ report }: { report?: WeatherReport }) {
+  if (!report || report.status === "none") return null;
+  if (report.status === "far" || !report.day) {
+    return report.status === "far" ? (
+      <span className="pass-wx far">날씨는 15일 전부터 보여</span>
+    ) : null;
+  }
+  const d = report.day;
+  const past = report.status === "past";
+  const label = sky(d.code).label;
+  const rain =
+    !past && d.rain_chance !== null && d.rain_chance >= 30 ? ` · 비 ${d.rain_chance}%` : "";
+  return (
+    <span className="pass-wx" aria-label={`날씨 ${label} ${deg(d.max)} / ${deg(d.min)}`}>
+      <WeatherIcon code={d.code} />
+      <span className="pass-wx-t">
+        <b>
+          {deg(d.max)}
+          <small> / {deg(d.min)}</small>
+        </b>
+        <small>
+          {past ? "그날 · " : report.days_until === 0 ? "오늘 · " : ""}
+          {label}
+          {rain}
+        </small>
+      </span>
+    </span>
+  );
+}
+
+/** A word of advice for a coming day under the pass's fields ("우산 챙겨 와"), or nothing. */
+export function PassWeatherNote({ report }: { report?: WeatherReport }) {
+  if (!report?.day || report.status === "past" || report.status === "far") return null;
+  const note = advice(report.day, "picker", false);
+  return note ? <p className="pass-note">{note}</p> : null;
+}
+
 /** The hour nearest a step's "HH:MM", for the ticket. */
 export function HourWeather({ report, time }: { report?: WeatherReport; time: string }) {
   const m = /^(\d{2}):(\d{2})$/.exec(time);
