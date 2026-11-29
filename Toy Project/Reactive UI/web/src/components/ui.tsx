@@ -229,6 +229,56 @@ export function ResultSheet(props: {
   );
 }
 
+/** What a stop on the ticket shows: the planned place, the one they went to instead, or a
+ * place they dropped by. */
+type Spot = { name: string; memo: string; map_url: string; lat: number | null; lng: number | null };
+
+/** Metres between two points on the earth. */
+function metres(a: Spot, b: Spot) {
+  const rad = Math.PI / 180;
+  const dLat = ((b.lat ?? 0) - (a.lat ?? 0)) * rad;
+  const dLng = ((b.lng ?? 0) - (a.lng ?? 0)) * rad;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((a.lat ?? 0) * rad) * Math.cos((b.lat ?? 0) * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+
+/** The day's route, stop to stop in a straight line: "2.4km", "800m", or "—" without places. */
+function routeLength(spots: (Spot | null | undefined)[]) {
+  const pts = spots.filter((p): p is Spot => !!p && p.lat !== null && p.lng !== null);
+  if (pts.length < 2) return "—";
+  let m = 0;
+  for (let i = 1; i < pts.length; i++) m += metres(pts[i - 1], pts[i]);
+  return m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)}m` : `${(m / 1000).toFixed(1)}km`;
+}
+
+/** Bar widths of the ticket's barcode: the same for the same ticket. */
+function barsOf(seed: string) {
+  let h = 7;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return Array.from({ length: 44 }, () => {
+    h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+    return { w: [1, 1, 2, 3][h % 4], gap: (h >>> 8) % 6 === 0 };
+  });
+}
+
+interface Row {
+  key: string;
+  time: string;
+  kind: Kind;
+  label: string;
+  place: Spot | null | undefined;
+  skipped: boolean;
+  step?: StepSummary;
+  extra?: Extra;
+}
+
+/**
+ * The finished course as a pass: the date, then stops / time / route at a glance, the day as a
+ * timeline (as it went: changed stops read like any other, skipped ones are left out) and a
+ * barcode to close it.
+ */
 export function Ticket({
   date,
   steps,
@@ -254,75 +304,112 @@ export function Ticket({
   /** while fixing the day: edit a place they dropped by, or (null) add one */
   onExtra?: (e: Extra | null) => void;
 }) {
-  const extraRow = (e: Extra) => (
-    <li key={e.id} className="extra">
-      <span className="tm">
-        {e.time || "—"}
-        <HourWeather report={weather} time={e.time} />
-      </span>
-      <span className="what">
-        <span className="label">{KIND_LABEL[e.kind] ?? "활동"}</span>
-        <b>{e.name}</b>
-        {e.memo && <span className="memo">{e.memo}</span>}
-        {e.map_url && <MapChip href={e.map_url} />}
-        {onExtra && (
-          <button type="button" className="fix" onClick={() => onExtra(e)}>
-            고치기
-          </button>
-        )}
-      </span>
-    </li>
-  );
-  const ids = new Set(steps.map((s) => s.id));
-  // extras whose stop is gone (or that came last) close the day
-  const tail = extras.filter((e) => !e.after_step_id || !ids.has(e.after_step_id));
   const d = formatDate(date);
+  const ids = new Set(steps.map((s) => s.id));
+  const extraRow = (e: Extra): Row => ({
+    key: e.id,
+    time: e.time,
+    kind: e.kind,
+    label: KIND_LABEL[e.kind] ?? "활동",
+    place: e,
+    skipped: false,
+    extra: e,
+  });
+  // the day in order: each stop as it went, and after it the places they dropped by
+  const rows: Row[] = [
+    ...steps.flatMap((s) => {
+      const a = s.actual;
+      const row: Row = {
+        key: s.id,
+        time: s.time,
+        kind: s.kind,
+        label: s.label,
+        place: a && !a.skipped ? a : s.picked,
+        skipped: !!a?.skipped,
+        step: s,
+      };
+      return [row, ...extras.filter((e) => e.after_step_id === s.id).map(extraRow)];
+    }),
+    ...extras.filter((e) => !e.after_step_id || !ids.has(e.after_step_id)).map(extraRow),
+  ];
+  const went = rows.filter((r) => !r.skipped);
+  // while fixing, a skipped stop stays faintly so it can be put back
+  const shown = onChange ? rows : went;
+  const times = went
+    .map((r) => r.time)
+    .filter(Boolean)
+    .sort();
+  const span =
+    times.length === 0
+      ? "—"
+      : times[0] === times[times.length - 1]
+        ? times[0]
+        : `${times[0]}–${times[times.length - 1]}`;
+  const no = d.md.replace(".", "");
+
   return (
     <article className="ticket" aria-label="완성된 데이트 코스">
       <div className="head">
-        <span className="label">Course ticket</span>
+        <div className="pass-top">
+          <span className="label">Course pass</span>
+          <span className="label">No. {no}</span>
+        </div>
         <p className="date" aria-label={d.full} ref={dateRef}>
           {d.md}
           <small>{d.dow}</small>
         </p>
-        <h2>오늘의 코스가 완성됐어</h2>
+        <dl className="pass-fields">
+          <div>
+            <dt className="label">Stops</dt>
+            <dd>{went.length}곳</dd>
+          </div>
+          <div>
+            <dt className="label">Time</dt>
+            <dd>{span}</dd>
+          </div>
+          <div>
+            <dt className="label">Route</dt>
+            <dd>{routeLength(went.map((r) => r.place))}</dd>
+          </div>
+        </dl>
       </div>
       <div className="tear" aria-hidden="true" />
-      <ol>
-        {steps
-          .map((s) => {
-            const a = s.actual;
-            // the day as it went: a stop they skipped is gone (while fixing, it stays faintly
-            // so it can be put back); one they changed reads like any other stop
-            if (a?.skipped && !onChange) return null;
-            const place = a && !a.skipped ? a : s.picked;
-            return (
-              <li key={s.id} className={a?.skipped ? "skipped" : undefined}>
-                <span className="tm">
-                  {s.time || "—"}
-                  <HourWeather report={weather} time={s.time} />
-                </span>
-                <span className="what">
-                  <span className="label">{s.label}</span>
-                  <b style={s.id === morph ? { viewTransitionName: "picked" } : undefined}>
-                    {place?.name}
-                  </b>
-                  {place?.memo && <span className="memo">{place.memo}</span>}
-                  {place?.map_url && <MapChip href={place.map_url} />}
-                  {onChange && s.picked && (
-                    <button type="button" className="fix" onClick={() => onChange(s)}>
-                      {a?.skipped ? "안 간 곳 · 되돌리기" : a ? "다시 고치기" : "여기 바뀌었어?"}
-                    </button>
-                  )}
-                </span>
-              </li>
-            );
-          })
-          .flatMap((row, i) => [
-            row,
-            ...extras.filter((e) => e.after_step_id === steps[i].id).map(extraRow),
-          ])}
-        {tail.map(extraRow)}
+      <ol className="pass-route">
+        {shown.map((r) => (
+          <li key={r.key} className={r.skipped ? "skipped" : undefined}>
+            <span className="tm">
+              {r.time || "—"}
+              <HourWeather report={weather} time={r.time} />
+            </span>
+            <span className="dot" aria-hidden="true">
+              <Glyph kind={r.kind} />
+            </span>
+            <span className="what">
+              <span className="label">{r.label}</span>
+              <b
+                style={r.step && r.step.id === morph ? { viewTransitionName: "picked" } : undefined}
+              >
+                {r.place?.name}
+              </b>
+              {r.place?.memo && <span className="memo">{r.place.memo}</span>}
+              {r.place?.map_url && <MapChip href={r.place.map_url} />}
+              {r.step && onChange && r.step.picked && (
+                <button type="button" className="fix" onClick={() => r.step && onChange(r.step)}>
+                  {r.skipped
+                    ? "안 간 곳 · 되돌리기"
+                    : r.step.actual
+                      ? "다시 고치기"
+                      : "여기 바뀌었어?"}
+                </button>
+              )}
+              {r.extra && onExtra && (
+                <button type="button" className="fix" onClick={() => r.extra && onExtra(r.extra)}>
+                  고치기
+                </button>
+              )}
+            </span>
+          </li>
+        ))}
         {onExtra && (
           <li className="add-extra">
             <button type="button" className="btn small ghost" onClick={() => onExtra(null)}>
@@ -332,11 +419,17 @@ export function Ticket({
         )}
       </ol>
       <div className="tear" aria-hidden="true" />
-      <div className="foot">
-        <div className="meta label">
-          <span>Admit two</span>
-          <span>No. {d.md.replace(".", "")}</span>
-        </div>
+      <div className="pass-foot">
+        <span className="barcode" aria-hidden="true">
+          {barsOf(`${date}-${went.length}`).map((b, i) => (
+            <i key={i} style={{ width: b.w, opacity: b.gap ? 0 : undefined }} />
+          ))}
+        </span>
+        <span className="label">
+          Admit two
+          <br />
+          우리 둘
+        </span>
       </div>
     </article>
   );
