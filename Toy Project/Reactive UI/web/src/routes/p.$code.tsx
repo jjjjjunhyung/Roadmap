@@ -331,6 +331,7 @@ function Picker() {
 
       {v.status === "done" ? (
         <>
+          {/* the whole day on one pass: the route map, the timeline, the album */}
           <Ticket
             date={v.date}
             title={v.title}
@@ -339,20 +340,13 @@ function Picker() {
             weather={wx.data}
             extras={v.extras}
             morph={morph}
+            map={<CourseMap steps={route(v.steps, v.extras)} bare />}
+            album={<Album code={code} steps={lived(v.steps)} />}
+            fixing={fixing}
+            onFix={signedIn ? () => setFixing((f) => !f) : undefined}
             onChange={fixing ? setChanging : undefined}
             onExtra={fixing ? (e) => setDropIn(e ?? "new") : undefined}
           />
-          {signedIn && (
-            <button
-              type="button"
-              className={`btn small ${fixing ? "ink" : "ghost"} fix-day`}
-              onClick={() => setFixing((f) => !f)}
-            >
-              {fixing ? "다 고쳤어" : "당일에 바뀐 곳 고치기"}
-            </button>
-          )}
-          <CourseMap steps={route(v.steps, v.extras)} />
-          <Album code={code} steps={lived(v.steps)} />
         </>
       ) : cur && game ? (
         <section className="stage" aria-live="polite" ref={stageRef}>

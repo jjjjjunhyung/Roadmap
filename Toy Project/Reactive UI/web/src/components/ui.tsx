@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { type CSSProperties, type Ref, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 
 import type { Extra, Kind, Place, StepSummary, WeatherReport } from "../lib/api";
 import { scramble, sfx, sound } from "../lib/feel";
@@ -289,6 +289,10 @@ export function Ticket({
   weather,
   extras = [],
   morph = null,
+  map,
+  album,
+  fixing = false,
+  onFix,
   onChange,
   onExtra,
 }: {
@@ -304,6 +308,13 @@ export function Ticket({
   extras?: Extra[];
   /** the step just picked: its name is where the result card lands */
   morph?: string | null;
+  /** the day's route map, edge to edge above the timeline */
+  map?: ReactNode;
+  /** the day's album, in its own part of the pass */
+  album?: ReactNode;
+  /** whether the day is being fixed now, and how to start or end that (when allowed) */
+  fixing?: boolean;
+  onFix?: () => void;
   /** while fixing the day: each stop offers to record what really happened */
   onChange?: (s: StepSummary) => void;
   /** while fixing the day: edit a place they dropped by, or (null) add one */
@@ -384,6 +395,7 @@ export function Ticket({
         <PassWeatherNote report={weather} />
       </div>
       <div className="tear" aria-hidden="true" />
+      {map}
       <ol className="pass-route">
         {shown.map((r) => (
           <li key={r.key} className={r.skipped ? "skipped" : undefined}>
@@ -428,6 +440,12 @@ export function Ticket({
           </li>
         )}
       </ol>
+      {album && (
+        <>
+          <div className="tear" aria-hidden="true" />
+          <div className="pass-album">{album}</div>
+        </>
+      )}
       <div className="tear" aria-hidden="true" />
       <div className="pass-foot">
         <span className="barcode" aria-hidden="true">
@@ -435,10 +453,13 @@ export function Ticket({
             <i key={i} style={{ width: b.w, opacity: b.gap ? 0 : undefined }} />
           ))}
         </span>
-        <span className="label">
-          Admit two
-          <br />
-          우리 둘
+        <span className="pass-meta">
+          <span className="label">Admit two · 우리 둘</span>
+          {onFix && (
+            <button type="button" className="pass-fix" onClick={onFix}>
+              {fixing ? "다 고쳤어" : "당일에 바뀐 곳 고치기"}
+            </button>
+          )}
         </span>
       </div>
     </article>

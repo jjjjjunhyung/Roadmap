@@ -798,9 +798,45 @@
   gap: 14px;
   padding: 14px 22px 20px;
 }
-.pass-foot .label {
+.pass-meta {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
   text-align: right;
-  line-height: 1.6;
+}
+.pass-fix {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+}
+/* the route map, edge to edge inside the pass */
+.pass-map .cm-box {
+  height: 220px;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* the album in its own part of the pass; it disappears with its tear when there is nothing to
+   show */
+.pass-album {
+  padding: 16px 22px 18px;
+}
+.pass-album:empty,
+.tear:has(+ .pass-album:empty) {
+  display: none;
+}
+.pass-album .album-tabs {
+  margin: 0 -22px;
+  padding: 2px 22px 4px;
+}
+.pass-album .album-locked {
+  padding: 0;
+  background: none;
+  box-shadow: none;
 }
 .barcode {
   height: 34px;
@@ -1126,10 +1162,6 @@
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;
-}
-.fix-day {
-  justify-self: center;
-  margin-top: -18px;
 }
 .dc-pick {
   display: grid;

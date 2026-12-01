@@ -383,7 +383,7 @@ function MapView(props: {
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl";
 
 /** The finished course under the ticket: one pin per step in order, joined by a dashed line. */
-export function CourseMap({ steps }: { steps: StepSummary[] }) {
+export function CourseMap({ steps, bare = false }: { steps: StepSummary[]; bare?: boolean }) {
   const clientId = useClientId();
   const [failed, setFailed] = useState(false);
   const stops = useMemo(
@@ -405,6 +405,13 @@ export function CourseMap({ steps }: { steps: StepSummary[] }) {
   );
   const fail = useMemo(() => () => setFailed(true), []);
   if (!clientId || stops.length === 0 || failed) return null;
+  // inside the course pass: the map alone, edge to edge
+  if (bare)
+    return (
+      <div className="pass-map" aria-label="오늘의 동선 지도">
+        <MapView clientId={clientId} stops={stops} route onFail={fail} />
+      </div>
+    );
   return (
     <section className="course-map" aria-label="오늘의 동선 지도">
       <span className="label">오늘의 동선</span>
