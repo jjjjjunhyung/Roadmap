@@ -427,6 +427,38 @@ export const dayApi = {
     request<PickView>("DELETE", `/archive/courses/${encodeURIComponent(code)}/extras/${id}`),
 };
 
+/** How a day they simply met felt (drawn as an icon); "" for none. */
+export type Mood = "" | "hug" | "heart" | "cake" | "cup" | "moon";
+
+/** A day they met without a course ("지원이 힘든날"), behind the birthday. */
+export interface Moment {
+  id: string;
+  date: string;
+  title: string;
+  mood: Mood;
+  memo: string;
+  place: string;
+  map_url: string;
+  /** photo ids, oldest first */
+  photos: string[];
+}
+
+export type MomentInput = Pick<Moment, "date" | "title" | "mood" | "memo" | "place" | "map_url">;
+
+export const momentApi = {
+  list: () => request<Moment[]>("GET", "/archive/moments"),
+  add: (body: MomentInput) => request<Moment>("POST", "/archive/moments", { body }),
+  edit: (id: string, body: MomentInput) =>
+    request<Moment>("PUT", `/archive/moments/${id}`, { body }),
+  remove: (id: string) => request<void>("DELETE", `/archive/moments/${id}`),
+  addPhoto: (id: string, photo: Blob) =>
+    request<Moment>("POST", `/archive/moments/${id}/photos`, { blob: photo }),
+  removePhoto: (id: string) => request<void>("DELETE", `/archive/moment-photos/${id}`),
+};
+
+export const momentPhotoUrl = (id: string, thumb = false) =>
+  `/api/archive/moment-photos/${id}${thumb ? "/thumb" : ""}`;
+
 export const albumApi = {
   list: (code: string) =>
     request<AlbumPhoto[]>("GET", `/archive/courses/${encodeURIComponent(code)}/photos`),

@@ -7,6 +7,7 @@ mod day;
 pub mod error;
 mod link;
 mod model;
+mod moments;
 mod naver;
 mod pick;
 mod plan;
@@ -162,6 +163,7 @@ pub fn router(state: AppState, static_dir: Option<&Path>) -> Router {
         .merge(archive::router())
         .merge(album::router())
         .merge(day::router())
+        .merge(moments::router())
         .merge(wishes::router())
         .fallback(|| async { StatusCode::NOT_FOUND });
 

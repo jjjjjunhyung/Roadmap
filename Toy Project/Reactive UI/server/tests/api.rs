@@ -1877,3 +1877,166 @@ async fn the_day_can_add_places_they_dropped_by() {
     let c = plan(&app, Method::POST, &format!("/courses/{id}/reset"), None).await;
     assert!(c["extras"].as_array().unwrap().is_empty());
 }
+
+/// Days they met without a course: behind the birthday, a date and a title are enough; a mood,
+/// a note, a place and up to four clean photos may follow; editing and removing work.
+#[tokio::test]
+async fn moments_are_days_they_simply_met() {
+    let app = app(Some(KEY)).await;
+    let (s, _, _) = archive_call(
+        &app,
+        "192.0.2.80",
+        Method::GET,
+        "/api/archive/moments",
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED, "the birthday comes first");
+    let (_, set, _) = archive_call(
+        &app,
+        "192.0.2.80",
+        Method::POST,
+        "/api/archive/unlock",
+        Some(json!({ "code": BIRTHDAY })),
+        None,
+    )
+    .await;
+    let cookie = set.unwrap().split(';').next().unwrap().to_string();
+    let ck = Some(cookie.as_str());
+
+    // a date and a line are enough
+    let (s, _, m) = archive_call(
+        &app,
+        "192.0.2.80",
+        Method::POST,
+        "/api/archive/moments",
+        Some(json!({ "date": "2026-11-27", "title": "지원이 힘든날" })),
+        ck,
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED);
+    assert_eq!(
+        (m["title"].as_str(), m["mood"].as_str(), m["memo"].as_str()),
+        (Some("지원이 힘든날"), Some(""), Some(""))
+    );
+    let id = m["id"].as_str().unwrap().to_string();
+    for bad in [
+        json!({ "date": "2026-11-27", "title": " " }),
+        json!({ "date": "11/27", "title": "x" }),
+        json!({ "date": "2026-11-27", "title": "x", "mood": "angry" }),
+    ] {
+        let (s, _, _) = archive_call(
+            &app,
+            "192.0.2.80",
+            Method::POST,
+            "/api/archive/moments",
+            Some(bad),
+            ck,
+        )
+        .await;
+        assert_eq!(s, StatusCode::BAD_REQUEST);
+    }
+
+    // more detail later: a mood, a note, a place, photos (location stripped)
+    let (s, _, m) = archive_call(&app, "192.0.2.80", Method::PUT, &format!("/api/archive/moments/{id}"), Some(json!({ "date": "2026-11-27", "title": "지원이 힘든날", "mood": "hug", "memo": "떡볶이 먹고 한참 걸었어", "place": "동네 분식집" })), ck).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(
+        (m["mood"].as_str(), m["place"].as_str()),
+        (Some("hug"), Some("동네 분식집"))
+    );
+    let (s, _, _) = raw(
+        &app,
+        Method::POST,
+        &format!("/api/archive/moments/{id}/photos"),
+        phone_photo(),
+        ck,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let (_, _, list) = archive_call(
+        &app,
+        "192.0.2.80",
+        Method::GET,
+        "/api/archive/moments",
+        None,
+        ck,
+    )
+    .await;
+    let photo = list[0]["photos"][0].as_str().unwrap().to_string();
+    let (s, headers, body) = raw(
+        &app,
+        Method::GET,
+        &format!("/api/archive/moment-photos/{photo}"),
+        vec![],
+        ck,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(
+        headers["cache-control"]
+            .to_str()
+            .unwrap()
+            .starts_with("private")
+    );
+    assert!(!body.windows(3).any(|w| w == b"GPS"), "location kept");
+    let (s, _, _) = raw(
+        &app,
+        Method::GET,
+        &format!("/api/archive/moment-photos/{photo}/thumb"),
+        vec![],
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    for _ in 0..3 {
+        raw(
+            &app,
+            Method::POST,
+            &format!("/api/archive/moments/{id}/photos"),
+            phone_photo(),
+            ck,
+        )
+        .await;
+    }
+    let (s, _, _) = raw(
+        &app,
+        Method::POST,
+        &format!("/api/archive/moments/{id}/photos"),
+        phone_photo(),
+        ck,
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "four photos at most");
+
+    // removing the day removes its photos
+    let (s, _, _) = archive_call(
+        &app,
+        "192.0.2.80",
+        Method::DELETE,
+        &format!("/api/archive/moments/{id}"),
+        None,
+        ck,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (s, _, _) = raw(
+        &app,
+        Method::GET,
+        &format!("/api/archive/moment-photos/{photo}"),
+        vec![],
+        ck,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (_, _, list) = archive_call(
+        &app,
+        "192.0.2.80",
+        Method::GET,
+        "/api/archive/moments",
+        None,
+        ck,
+    )
+    .await;
+    assert!(list.as_array().unwrap().is_empty());
+}

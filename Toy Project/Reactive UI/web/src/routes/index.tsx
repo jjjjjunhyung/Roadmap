@@ -6,7 +6,9 @@ import { flushSync } from "react-dom";
 import {
   ApiError,
   type Memory,
+  type Moment,
   archiveApi,
+  momentApi,
   errorMessage,
   photoUrl,
   pickApi,
@@ -14,6 +16,7 @@ import {
 } from "../lib/api";
 import { Envelope, type EnvelopeHandle } from "../components/Envelope";
 import { HolidaySky, StringLights } from "../components/Holiday";
+import { MomentCard, MomentSheet } from "../components/Moments";
 import { useTurnstile } from "../components/Turnstile";
 import { WeatherIcon } from "../components/Weather";
 import { Wishlist } from "../components/Wishlist";
@@ -351,9 +354,24 @@ function readView(): View {
   }
 }
 
+/** One line of the archive: a course, or a day they simply met. */
+type Item = { kind: "course"; m: Memory } | { kind: "moment"; mo: Moment };
+const dateOf = (i: Item) => (i.kind === "course" ? i.m.date : i.mo.date);
+/** Newest first; on the same day the course comes before the day's note. */
+const latest = (a: Item, b: Item) =>
+  dateOf(b).localeCompare(dateOf(a)) || (a.kind === b.kind ? 0 : a.kind === "course" ? -1 : 1);
+/** Soonest first, courses before notes on the same day. */
+const soonest = (a: Item, b: Item) =>
+  dateOf(a).localeCompare(dateOf(b)) || (a.kind === b.kind ? 0 : a.kind === "course" ? -1 : 1);
+
 function Memories(props: { list: Memory[]; holiday: boolean; onLock: () => void }) {
   const { list, holiday, onLock } = props;
+  const qc = useQueryClient();
   const [view, setView] = useState<View>(readView);
+  const momentsQ = useQuery({ queryKey: ["moments"], queryFn: momentApi.list, retry: false });
+  const moments = momentsQ.data ?? [];
+  // a day they met: one to edit, or "new"
+  const [sheet, setSheet] = useState<Moment | "new" | null>(null);
   const wishes = useQuery({ queryKey: ["wishes"], queryFn: wishApi.list, retry: false });
   const show = (v: View) => {
     setView(v);
@@ -364,12 +382,32 @@ function Memories(props: { list: Memory[]; holiday: boolean; onLock: () => void 
     }
   };
   const done = list.filter((m) => m.status === "done");
+  const course = (m: Memory): Item => ({ kind: "course", m });
+  const moment = (mo: Moment): Item => ({ kind: "moment", mo });
   const sections = [
-    // still being chosen, then finished ones still ahead (soonest first), then the past
-    { name: "고르는 중", items: list.filter((m) => m.status === "open") },
-    { name: "다가오는 데이트", items: done.filter((m) => daysTo(m.date) >= 0).reverse() },
-    { name: "지난 데이트", items: done.filter((m) => daysTo(m.date) < 0) },
+    // still being chosen, then what is still ahead (soonest first), then the past; the days
+    // they simply met sit among the dates (one recorded today is already past)
+    { name: "고르는 중", items: list.filter((m) => m.status === "open").map(course) },
+    {
+      name: "다가오는 데이트",
+      items: [
+        ...done.filter((m) => daysTo(m.date) >= 0).map(course),
+        ...moments.filter((mo) => daysTo(mo.date) > 0).map(moment),
+      ].sort(soonest),
+    },
+    {
+      name: "지난 데이트",
+      items: [
+        ...done.filter((m) => daysTo(m.date) < 0).map(course),
+        ...moments.filter((mo) => daysTo(mo.date) <= 0).map(moment),
+      ].sort(latest),
+    },
   ];
+  // every day they spent together so far, with a course or without
+  const met = new Set([
+    ...done.filter((m) => daysTo(m.date) <= 0).map((m) => m.date),
+    ...moments.filter((mo) => daysTo(mo.date) <= 0).map((mo) => mo.date),
+  ]).size;
   return (
     <main className={`page${holiday ? " holiday" : ""}`}>
       {holiday && (
@@ -390,15 +428,15 @@ function Memories(props: { list: Memory[]; holiday: boolean; onLock: () => void 
         <p className="lede">
           {view === "wishes"
             ? "가 보고 싶은 곳을 모아 두는 곳이야."
-            : list.length > 0
-              ? `함께 고른 코스 ${list.length}개. 누르면 그날의 티켓을 다시 볼 수 있어.`
+            : list.length > 0 || moments.length > 0
+              ? `함께한 날 ${met}일 · 코스 ${list.length}개. 누르면 그날을 다시 볼 수 있어.`
               : "아직 함께 고른 데이트가 없어. 링크를 받으면 여기에 모여."}
         </p>
       </header>
 
       <div className="seg" role="tablist" aria-label="보기">
         <button role="tab" aria-selected={view === "dates"} onClick={() => show("dates")}>
-          데이트 <i>{list.length}</i>
+          데이트 <i>{list.length + moments.length}</i>
         </button>
         <button role="tab" aria-selected={view === "wishes"} onClick={() => show("wishes")}>
           가고 싶은 곳 <i>{wishes.data?.length ?? ""}</i>
@@ -406,6 +444,18 @@ function Memories(props: { list: Memory[]; holiday: boolean; onLock: () => void 
       </div>
 
       {view === "wishes" && <Wishlist />}
+      {view === "dates" && (
+        <button
+          type="button"
+          className="moment-add"
+          onClick={() => {
+            sfx.tap();
+            setSheet("new");
+          }}
+        >
+          + 만난 날 남기기
+        </button>
+      )}
       {view === "dates" &&
         sections.map(
           (s) =>
@@ -413,13 +463,27 @@ function Memories(props: { list: Memory[]; holiday: boolean; onLock: () => void 
               <section key={s.name} className="memories" aria-label={s.name}>
                 <span className="label">{s.name}</span>
                 <ul>
-                  {s.items.map((m) => (
-                    <MemoryCard key={m.share_code} m={m} />
-                  ))}
+                  {s.items.map((it) =>
+                    it.kind === "course" ? (
+                      <MemoryCard key={it.m.share_code} m={it.m} />
+                    ) : (
+                      <MomentCard key={it.mo.id} mo={it.mo} onEdit={setSheet} />
+                    ),
+                  )}
                 </ul>
               </section>
             ),
         )}
+      {sheet && (
+        <MomentSheet
+          moment={sheet === "new" ? null : sheet}
+          onClose={() => setSheet(null)}
+          onSaved={() => {
+            void qc.invalidateQueries({ queryKey: ["moments"] });
+            setSheet(null);
+          }}
+        />
+      )}
     </main>
   );
 }

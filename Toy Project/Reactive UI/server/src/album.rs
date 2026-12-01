@@ -89,11 +89,11 @@ struct UploadQuery {
     step: Option<String>,
 }
 
-struct Processed {
-    full: Vec<u8>,
-    thumb: Vec<u8>,
-    width: u32,
-    height: u32,
+pub(crate) struct Processed {
+    pub full: Vec<u8>,
+    pub thumb: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
 }
 
 fn jpeg(img: &DynamicImage, quality: u8) -> image::ImageResult<Vec<u8>> {
@@ -132,7 +132,7 @@ pub(crate) fn card_picture(bytes: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// Decodes and re-encodes: the kept photo and its thumbnail.
-fn process(bytes: &[u8]) -> Result<Processed> {
+pub(crate) fn process(bytes: &[u8]) -> Result<Processed> {
     let mut img = decode(bytes)?;
     if img.width().max(img.height()) > FULL {
         img = img.resize(FULL, FULL, FilterType::CatmullRom);
@@ -199,7 +199,7 @@ async fn upload(
 }
 
 /// The image itself: private to this browser (a week), never in a shared cache.
-fn image_response(bytes: Vec<u8>) -> Response {
+pub(crate) fn image_response(bytes: Vec<u8>) -> Response {
     (
         [
             (header::CONTENT_TYPE, "image/jpeg"),
