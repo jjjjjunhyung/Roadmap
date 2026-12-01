@@ -723,19 +723,19 @@
   right: -30px;
 }
 /* the day as a timeline: time, an icon on a thin line, the place */
-.ticket ol {
+.pass-route {
   list-style: none;
   margin: 0;
   padding: 12px 22px 8px;
 }
-.ticket li {
+.pass-route > li {
   position: relative;
   display: grid;
   grid-template-columns: 52px 28px minmax(0, 1fr);
   gap: 10px;
   padding: 10px 0 14px;
 }
-.ticket li:not(:last-child):not(.add-extra)::after {
+.pass-route > li:not(:last-child):not(.add-extra)::after {
   content: "";
   position: absolute;
   left: 75px;
@@ -744,7 +744,7 @@
   width: 1.5px;
   background: var(--line);
 }
-.ticket li .dot {
+.pass-route > li .dot {
   position: relative;
   z-index: 1;
   width: 28px;
@@ -757,7 +757,7 @@
   background: var(--raise);
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
-.ticket li .dot .glyph {
+.pass-route > li .dot .glyph {
   width: 15px;
   height: 15px;
   stroke-width: 1.6;
@@ -1142,7 +1142,7 @@
 }
 
 /* fixing the day: a stop they skipped stays faintly, to be put back */
-.ticket li.skipped {
+.pass-route > li.skipped {
   opacity: 0.45;
 }
 .ticket .what .fix {
@@ -1188,7 +1188,7 @@
 }
 
 /* places they dropped by on the day */
-.ticket li.add-extra {
+.pass-route > li.add-extra {
   display: block;
   padding: 14px 0 6px;
   text-align: center;

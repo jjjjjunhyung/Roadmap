@@ -98,17 +98,14 @@ export function Album({ code, steps }: { code: string; steps: StepSummary[] }) {
     }
   };
 
+  const pick = () => file.current?.click();
+  const busy = sending !== null;
+  const progress = sending && `${sending.done}/${sending.total}`;
+
   return (
     <section className="album" aria-label="우리 사진">
       <div className="album-head">
         <span className="label">Album · {photos.length}장</span>
-        <button
-          className="btn small ink"
-          disabled={sending !== null}
-          onClick={() => file.current?.click()}
-        >
-          {sending ? `${sending.done}/${sending.total} 올리는 중…` : "+ 사진 올리기"}
-        </button>
         <input
           ref={file}
           type="file"
@@ -137,12 +134,20 @@ export function Album({ code, steps }: { code: string; steps: StepSummary[] }) {
         </div>
       )}
 
+      {/* adding photos lives where they go: a dashed "+" after the last photo, or one wide dashed
+          space while there is nothing to show yet */}
       {shown.length === 0 ? (
-        <p className="album-empty">
-          {photos.length === 0
-            ? "아직 사진이 없어. 그날 찍은 사진을 올려 줘."
-            : "이 장소 사진은 아직 없어."}
-        </p>
+        <button type="button" className="album-add wide" disabled={busy} onClick={pick}>
+          <b aria-hidden="true">+</b>
+          <span>
+            {progress
+              ? `${progress} 올리는 중…`
+              : photos.length === 0
+                ? "그날 사진 올리기"
+                : "이 장소 사진 올리기"}
+          </span>
+          {!progress && <small>여러 장을 한 번에 골라도 돼</small>}
+        </button>
       ) : (
         <ul className="album-grid">
           {shown.map((p, i) => (
@@ -152,6 +157,18 @@ export function Album({ code, steps }: { code: string; steps: StepSummary[] }) {
               </button>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              className="album-add"
+              disabled={busy}
+              onClick={pick}
+              aria-label="사진 올리기"
+            >
+              <b aria-hidden="true">+</b>
+              <small>{progress ? `${progress} 올리는 중` : "사진 올리기"}</small>
+            </button>
+          </li>
         </ul>
       )}
       <p className="album-hint">
