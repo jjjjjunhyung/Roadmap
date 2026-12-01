@@ -893,6 +893,37 @@
   font-weight: 600;
   cursor: pointer;
 }
+/* the wheel: a hint when it scrolls past the map, an outline once the map takes it */
+.cm-wrap {
+  position: relative;
+}
+.cm-box.wheel-on {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -2px;
+}
+.cm-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 2;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgb(16 19 24 / 0.78);
+  color: #ffffff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.cm-hint.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
 .cand-map .cm-box {
   height: 270px;
   animation: cm-open 0.45s var(--spring);

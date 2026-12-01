@@ -112,6 +112,7 @@ function MapView(props: {
 }) {
   const { clientId, stops, route, focus = [], onFail } = props;
   const box = useRef<HTMLDivElement>(null);
+  const hint = useRef<HTMLParagraphElement>(null);
   // the live map, so focus changes can restyle it without rebuilding
   const live = useRef<{
     pins: HTMLElement[];
@@ -261,15 +262,62 @@ function MapView(props: {
           if (m.zoomBy) m.zoomBy(step, at, true);
           else m.setZoom(m.getZoom() + step, true);
         };
+        // The wheel scrolls the page, so a page scrolled past the map never gets stuck in it. A
+        // trackpad pinch (a ctrl+wheel) always zooms; a mouse wheel zooms with ⌘/Ctrl held, or
+        // once the map has been clicked, until the pointer leaves it. Otherwise a hint says so.
         let pinched = 0;
-        const wheel = (e: WheelEvent) => {
-          if (!e.ctrlKey) return;
-          e.preventDefault(); // not the page's zoom
-          pinched += e.deltaY;
-          if (Math.abs(pinched) < 24) return;
-          zoomAt(pinched < 0 ? 1 : -1, e.clientX, e.clientY);
-          pinched = 0;
+        let rolled = 0;
+        let lastStep = 0;
+        let active = false;
+        let hintTimer = 0;
+        const showHint = () => {
+          const h = hint.current;
+          if (!h) return;
+          h.classList.add("on");
+          clearTimeout(hintTimer);
+          hintTimer = window.setTimeout(() => h.classList.remove("on"), 1800);
         };
+        const wheel = (e: WheelEvent) => {
+          if (e.ctrlKey) {
+            e.preventDefault(); // not the page's zoom
+            pinched += e.deltaY;
+            if (Math.abs(pinched) < 24) return;
+            zoomAt(pinched < 0 ? 1 : -1, e.clientX, e.clientY);
+            pinched = 0;
+            return;
+          }
+          if (!active && !e.metaKey) {
+            showHint();
+            return;
+          }
+          e.preventDefault();
+          const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+          // a mouse notch: a step each (not faster than the map can follow); a trackpad's many
+          // small deltas: gathered into steps
+          if (Math.abs(dy) >= 40) {
+            const now = performance.now();
+            if (now - lastStep < 90) return;
+            lastStep = now;
+            zoomAt(dy < 0 ? 1 : -1, e.clientX, e.clientY);
+            return;
+          }
+          rolled += dy;
+          if (Math.abs(rolled) < 60) return;
+          zoomAt(rolled < 0 ? 1 : -1, e.clientX, e.clientY);
+          rolled = 0;
+        };
+        const press = (e: PointerEvent) => {
+          if (e.pointerType !== "mouse") return;
+          active = true;
+          el.classList.add("wheel-on");
+          hint.current?.classList.remove("on");
+        };
+        const leave = () => {
+          active = false;
+          el.classList.remove("wheel-on");
+        };
+        el.addEventListener("pointerdown", press);
+        el.addEventListener("pointerleave", leave);
         let startZoom = 0;
         const gestureStart = (e: Event) => {
           e.preventDefault();
@@ -289,6 +337,9 @@ function MapView(props: {
           el.addEventListener("gesturechange", gestureChange);
         }
         unbind = () => {
+          clearTimeout(hintTimer);
+          el.removeEventListener("pointerdown", press);
+          el.removeEventListener("pointerleave", leave);
           el.removeEventListener("wheel", wheel);
           el.removeEventListener("gesturestart", gestureStart);
           el.removeEventListener("gesturechange", gestureChange);
@@ -318,8 +369,18 @@ function MapView(props: {
     live.current?.layout();
   }, [focusKey]);
 
-  return <div className="cm-box" ref={box} />;
+  return (
+    <div className="cm-wrap">
+      <div className="cm-box" ref={box} />
+      <p className="cm-hint" ref={hint} aria-live="polite">
+        지도를 한 번 누르거나 {MOD} + 휠로 확대·축소
+      </p>
+    </div>
+  );
 }
+
+/** The key that, held with the wheel, zooms the map: ⌘ on a Mac, Ctrl elsewhere. */
+const MOD = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl";
 
 /** The finished course under the ticket: one pin per step in order, joined by a dashed line. */
 export function CourseMap({ steps }: { steps: StepSummary[] }) {
