@@ -1911,14 +1911,14 @@ async fn moments_are_days_they_simply_met() {
         "192.0.2.80",
         Method::POST,
         "/api/archive/moments",
-        Some(json!({ "date": "2026-11-27", "title": "지원이 힘든날" })),
+        Some(json!({ "date": "2026-11-27", "title": "힘들었던 날" })),
         ck,
     )
     .await;
     assert_eq!(s, StatusCode::CREATED);
     assert_eq!(
         (m["title"].as_str(), m["mood"].as_str(), m["memo"].as_str()),
-        (Some("지원이 힘든날"), Some(""), Some(""))
+        (Some("힘들었던 날"), Some(""), Some(""))
     );
     let id = m["id"].as_str().unwrap().to_string();
     for bad in [
@@ -1939,7 +1939,7 @@ async fn moments_are_days_they_simply_met() {
     }
 
     // more detail later: a mood, a note, a place, photos (location stripped)
-    let (s, _, m) = archive_call(&app, "192.0.2.80", Method::PUT, &format!("/api/archive/moments/{id}"), Some(json!({ "date": "2026-11-27", "title": "지원이 힘든날", "mood": "hug", "memo": "떡볶이 먹고 한참 걸었어", "place": "동네 분식집" })), ck).await;
+    let (s, _, m) = archive_call(&app, "192.0.2.80", Method::PUT, &format!("/api/archive/moments/{id}"), Some(json!({ "date": "2026-11-27", "title": "힘들었던 날", "mood": "hug", "memo": "떡볶이 먹고 한참 걸었어", "place": "동네 분식집" })), ck).await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(
         (m["mood"].as_str(), m["place"].as_str()),

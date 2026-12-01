@@ -1,4 +1,4 @@
-//! Days they met without a course ("지원이 힘든날"): one line in the archive between the dates.
+//! Days they met without a course ("힘들었던 날"): one line in the archive between the dates.
 //! Only a date and a title are needed; a mood, a note, a place and up to four photos may follow.
 //! Everything here is behind the birthday (see `archive`), like the album.
 

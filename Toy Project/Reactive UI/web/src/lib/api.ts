@@ -430,7 +430,7 @@ export const dayApi = {
 /** How a day they simply met felt (drawn as an icon); "" for none. */
 export type Mood = "" | "hug" | "heart" | "cake" | "cup" | "moon";
 
-/** A day they met without a course ("지원이 힘든날"), behind the birthday. */
+/** A day they met without a course ("힘들었던 날"), behind the birthday. */
 export interface Moment {
   id: string;
   date: string;

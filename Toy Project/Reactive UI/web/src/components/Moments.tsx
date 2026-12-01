@@ -235,7 +235,7 @@ export function MomentSheet(props: {
               value={title}
               maxLength={30}
               required
-              placeholder="지원이 힘든날"
+              placeholder="힘들었던 날"
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
