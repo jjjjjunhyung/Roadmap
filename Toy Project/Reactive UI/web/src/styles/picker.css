@@ -799,20 +799,14 @@
   padding: 14px 22px 20px;
 }
 .pass-meta {
-  display: grid;
-  justify-items: end;
-  gap: 4px;
   text-align: right;
+  line-height: 1.6;
 }
-.pass-fix {
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent);
-  cursor: pointer;
+/* "당일에 바뀐 곳 고치기", centred right under the timeline */
+.pass-fixrow {
+  display: flex;
+  justify-content: center;
+  padding: 0 22px 16px;
 }
 /* the route map, edge to edge inside the pass */
 .pass-map .cm-box {

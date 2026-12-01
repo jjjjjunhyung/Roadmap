@@ -440,6 +440,13 @@ export function Ticket({
           </li>
         )}
       </ol>
+      {onFix && (
+        <div className="pass-fixrow">
+          <button type="button" className={`btn small ${fixing ? "ink" : "ghost"}`} onClick={onFix}>
+            {fixing ? "다 고쳤어" : "당일에 바뀐 곳 고치기"}
+          </button>
+        </div>
+      )}
       {album && (
         <>
           <div className="tear" aria-hidden="true" />
@@ -453,14 +460,7 @@ export function Ticket({
             <i key={i} style={{ width: b.w, opacity: b.gap ? 0 : undefined }} />
           ))}
         </span>
-        <span className="pass-meta">
-          <span className="label">Admit two · 우리 둘</span>
-          {onFix && (
-            <button type="button" className="pass-fix" onClick={onFix}>
-              {fixing ? "다 고쳤어" : "당일에 바뀐 곳 고치기"}
-            </button>
-          )}
-        </span>
+        <span className="label pass-meta">Admit two · 우리 둘</span>
       </div>
     </article>
   );
