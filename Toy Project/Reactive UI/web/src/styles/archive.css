@@ -381,7 +381,7 @@
   filter: drop-shadow(0 1px 0 rgb(16 19 24 / 0.04)) drop-shadow(0 10px 16px rgb(16 19 24 / 0.1));
 }
 .memory {
-  --stub: 84px;
+  --stub: 90px;
   display: grid;
   grid-template-columns: var(--stub) minmax(0, 1fr);
   background: var(--raise);
@@ -402,7 +402,7 @@
   display: grid;
   align-content: space-between;
   gap: 14px;
-  padding: 18px 10px 17px 16px;
+  padding: 18px 12px 17px 16px;
   border-right: 1.5px dashed var(--line);
 }
 .memory .stub .when,
@@ -414,12 +414,13 @@
 .memory .stub .meta:empty {
   display: none;
 }
+/* proportional figures: a tabular "1" sits in a wide cell, starting the date a few pixels in
+   from the weekday under it */
 .memory .stub b {
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.045em;
-  font-variant-numeric: tabular-nums;
 }
 .memory .stub small {
   font-size: 11px;
@@ -1121,7 +1122,6 @@
   font-size: 15px;
   font-weight: 800;
   letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
 }
 .mo-date small {
   display: block;
