@@ -343,6 +343,13 @@ function dday(iso: string) {
   return n === 0 ? "오늘" : n > 0 ? `D-${n}` : null;
 }
 
+/** What a stub shows under its weather: how soon a coming day is, or the year when it isn't
+ *  this one (this year's would only repeat on every stub). */
+function stubMark(iso: string) {
+  const year = iso.slice(0, 4);
+  return dday(iso) ?? (year === String(new Date().getFullYear()) ? null : year);
+}
+
 const VIEW_KEY = "archive-view";
 type View = "dates" | "wishes";
 
@@ -491,8 +498,8 @@ function Memories(props: { list: Memory[]; holiday: boolean; onLock: () => void 
 /** A ticket stub: the date on the left, the course and its photos on the right. */
 function MemoryCard({ m }: { m: Memory }) {
   const d = formatDate(m.date);
-  const year = m.date.slice(0, 4);
   const soon = dday(m.date);
+  const mark = stubMark(m.date);
   const picked = m.stops.filter((s) => s.name !== null).length;
   // our own photos of the day first; otherwise the places' photos from the map
   const ours = m.photos.map((id) => photoUrl(id, true));
@@ -502,11 +509,16 @@ function MemoryCard({ m }: { m: Memory }) {
   return (
     <li>
       <Link className="memory" to="/p/$code" params={{ code: m.share_code }}>
+        {/* the day on top, its weather and the year (or D-day) at the foot */}
         <span className="stub" aria-label={d.full}>
-          <b>{d.md}</b>
-          <small>{d.dow}</small>
-          <StubWeather code={m.share_code} />
-          <small className={`yr${soon ? " soon" : ""}`}>{soon ?? year}</small>
+          <span className="when">
+            <b>{d.md}</b>
+            <small>{d.dow}</small>
+          </span>
+          <span className="meta">
+            <StubWeather code={m.share_code} />
+            {mark && <small className={`yr${soon ? " soon" : ""}`}>{mark}</small>}
+          </span>
         </span>
         <span className="body">
           <b className="ttl">{m.title}</b>

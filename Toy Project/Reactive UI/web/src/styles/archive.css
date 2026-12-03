@@ -400,10 +400,19 @@
 }
 .memory .stub {
   display: grid;
-  align-content: center;
-  gap: 3px;
-  padding: 16px 12px 16px 16px;
+  align-content: space-between;
+  gap: 14px;
+  padding: 18px 10px 17px 16px;
   border-right: 1.5px dashed var(--line);
+}
+.memory .stub .when,
+.memory .stub .meta {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.memory .stub .meta:empty {
+  display: none;
 }
 .memory .stub b {
   font-size: 23px;
@@ -414,12 +423,18 @@
 }
 .memory .stub small {
   font-size: 11px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: var(--muted);
 }
-.memory .stub .yr {
-  margin-top: 8px;
+.memory .stub .when small {
+  font-size: 9.5px;
   font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.memory .stub .yr {
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 .memory .stub .yr.soon {
   color: var(--accent);
@@ -1109,7 +1124,12 @@
   font-variant-numeric: tabular-nums;
 }
 .mo-date small {
-  font-size: 10px;
+  display: block;
+  margin-top: 3px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   color: var(--muted);
 }
 .mo-mood {
